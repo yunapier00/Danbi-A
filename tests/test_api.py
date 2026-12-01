@@ -222,6 +222,24 @@ def test_daily_budget_blocks_web_chat():
     assert store.usage_since(kst_midnight())["runs"] == 1
 
 
+def test_per_user_daily_limit_zero_means_off():
+    store = TraceStore(None)
+    agent = Agent(FakeProvider([Reply(text="답")] * 4), ToolRegistry([]))
+    app = create_app(agent, recorder=TraceRecorder(store, agent), limits=LimitSettings(per_user_per_day=0))
+    client = TestClient(app)
+    for q in ("a", "b", "c", "d"):           # 기본 한도(3)를 넘겨도 막지 않는다
+        last = events(client.post("/api/chat", json={"message": q}))[-1]
+        assert last[0] == "done" and last[1]["remaining"] is None
+
+
+def test_env_overrides_per_user_per_day(monkeypatch):
+    from danbi.config import Settings, _apply_env
+    monkeypatch.setenv("DANBI_PER_USER_PER_DAY", "0")
+    s = Settings()
+    _apply_env(s)
+    assert s.limits.per_user_per_day == 0
+
+
 async def test_concurrency_slot_full_returns_busy_event():
     import asyncio
     import time as _t

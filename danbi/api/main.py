@@ -278,6 +278,8 @@ class Guard:
         if used["runs"] >= self.limits.daily_questions or used["tokens"] >= self.limits.daily_tokens:
             log.warning("하루 사용량 상한 도달: %s", used)
             return self.DAILY_TOTAL_MSG, None
+        if self.limits.per_user_per_day <= 0:   # 1인 하루 제한 끔 (남은 횟수도 보내지 않는다)
+            return None, None
         mine = store.count_user_since(since, client_ip=client_ip, user_key=user_key)
         daily, credits = self.quota(user)
         extra = sum(g["left"] for g in credits)
@@ -291,7 +293,7 @@ class Guard:
     def remaining(self, *, client_ip: str | None = None, user_key: str | None = None,
                   user: dict | None = None) -> int | None:
         """지금 남은 질문 수 = 오늘 한도의 나머지 + 남은 이용권 (분당 제한을 쓰지 않는 조회용)."""
-        if self.recorder is None:
+        if self.recorder is None or self.limits.per_user_per_day <= 0:
             return None
         used = self.recorder.store.count_user_since(kst_midnight(), client_ip=client_ip, user_key=user_key)
         daily, credits = self.quota(user)

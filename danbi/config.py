@@ -266,7 +266,8 @@ def _apply_env(s: Settings) -> None:
     DANBI_TRUST_PROXY   1이면 X-Forwarded-For를 믿는다 (Railway처럼 프록시 뒤일 때)
     DANBI_PROXY_HOPS    앞단 프록시 수 (기본 1)
     DANBI_ENABLE_DOCS   1이면 /api/docs를 연다
-    DANBI_ALLOW_ANONYMOUS  1이면 로그인 없이도 채팅 (로컬 개발용)
+    DANBI_ALLOW_ANONYMOUS  1이면 로그인 없이도 채팅 (로컬 개발용, 공모전 심사 기간처럼 잠깐 열 때도)
+    DANBI_PER_USER_PER_DAY 1인 하루 질문 수. 0이면 1인 하루 제한을 끈다 (분당·서비스 전체 상한은 그대로)
     """
     import os
 
@@ -281,3 +282,5 @@ def _apply_env(s: Settings) -> None:
     s.enable_docs = _truthy(os.environ.get("DANBI_ENABLE_DOCS"))
     if "DANBI_ALLOW_ANONYMOUS" in os.environ:
         s.auth.allow_anonymous = _truthy(os.environ["DANBI_ALLOW_ANONYMOUS"])
+    if (n := os.environ.get("DANBI_PER_USER_PER_DAY", "").strip()):
+        s.limits.per_user_per_day = int(n)
